@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Epicon Resource Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F4F4F1;--surface:#fff;--border:#E5E5E0;--text:#1A1A18;--muted:#777;--hint:#AAA;--blue:#185FA5;--blue-lt:#E6F1FB;--blue-mid:#378ADD;--green:#3B6D11;--green-lt:#EAF3DE;--amber:#854F0B;--amber-lt:#FAEEDA;--red:#A32D2D;--red-lt:#FCEBEB;--radius:8px;--radius-lg:12px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── LAYOUT ── */
+.shell{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0}
+.sidebar-logo{padding:18px 20px 14px;border-bottom:1px solid var(--border)}
+.logo-mark{font-size:16px;font-weight:700;color:var(--text);letter-spacing:-.02em}
+.logo-mark span{color:var(--blue-mid)}
+.logo-sub{font-size:10px;color:var(--muted);margin-top:2px;font-weight:500;text-transform:uppercase;letter-spacing:.06em}
+.nav{flex:1;padding:12px 10px;overflow-y:auto}
+.nav-section{font-size:10px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.07em;padding:10px 10px 5px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--radius);cursor:pointer;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:1px;transition:.12s;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--bg);color:var(--text)}
+.nav-item.active{background:var(--blue-lt);color:var(--blue)}
+.nav-item svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.page-title{font-size:15px;font-weight:600}
+.page-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px}
+.card-title{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.card-title svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── KPI STRIP ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px}
+.kpi-label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.kpi-value{font-size:26px;font-weight:700;color:var(--text);line-height:1}
+.kpi-sub{font-size:10px;color:var(--hint);margin-top:4px}
+.kpi.danger .kpi-value{color:var(--red)}
+.kpi.success .kpi-value{color:var(--green)}
+.kpi.info .kpi-value{color:var(--blue)}
+
+/* ── CHART GRID ── */
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.chart-row-3{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-bottom:16px}
+
+/* ── FILTER BAR ── */
+.filter-bar{display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.filter-bar label{font-size:11px;color:var(--muted);font-weight:500}
+select,input[type=text],input[type=date],input[type=number],textarea{font-size:12px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;width:100%;transition:border-color .15s}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--blue-mid);box-shadow:0 0 0 3px rgba(55,138,221,.1)}
+textarea{resize:vertical;min-height:64px;line-height:1.5}
+input::placeholder,textarea::placeholder{color:var(--hint)}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:10px;font-weight:600;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+td{font-size:12px;padding:8px 10px;border-bottom:1px solid #f4f4f1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafaf8}
+
+/* ── PILLS / BADGES ── */
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;white-space:nowrap}
+.pill-green{background:var(--green-lt);color:var(--green)}
+.pill-amber{background:var(--amber-lt);color:var(--amber)}
+.pill-red{background:var(--red-lt);color:var(--red)}
+.pill-blue{background:var(--blue-lt);color:var(--blue)}
+.pill-gray{background:#F1EFE8;color:#5F5E5A}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:var(--blue-lt);color:var(--blue);margin:2px;font-weight:500}
+
+/* ── UTIL BAR ── */
+.ubar{background:#eee;border-radius:99px;height:5px;width:100%;overflow:hidden;min-width:60px}
+.ubar-fill{height:100%;border-radius:99px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:12px;font-weight:500;border-radius:var(--radius);cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:.12s;white-space:nowrap}
+.btn:hover{background:var(--bg);border-color:#ccc}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-primary:hover{background:#0C447C;border-color:#0C447C}
+.btn-danger{border-color:var(--red-lt);color:var(--red)}
+.btn-danger:hover{background:var(--red-lt)}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── FORMS ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;color:var(--muted);font-weight:600}
+.req{color:var(--red);margin-left:1px}
+.hint{font-size:10px;color:var(--hint);margin-top:2px}
+.form-section{border-top:1px solid var(--border);margin-top:16px;padding-top:16px}
+.form-section-title{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+.form-row{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+
+/* ── ALLOC ROWS ── */
+.alloc-head{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) 70px 100px 100px 30px;gap:8px;padding:0 2px 7px;border-bottom:1px solid var(--border);font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.alloc-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) 70px 100px 100px 30px;gap:8px;align-items:start;padding:8px 2px;border-bottom:1px solid #f4f4f1}
+.alloc-row:last-child{border-bottom:none}
+.xbtn{display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin-top:4px;border-radius:var(--radius);border:1px solid var(--border);background:none;cursor:pointer;font-size:12px;color:var(--muted);transition:.12s}
+.xbtn:hover{background:var(--red-lt);color:var(--red);border-color:var(--red-lt)}
+
+/* ── NOTICE ── */
+.notice{background:#F8F8F6;border-left:3px solid var(--blue-mid);border-radius:0 var(--radius) var(--radius) 0;padding:10px 14px;font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px}
+.notice strong{color:var(--text);font-weight:600}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;background:#1a1a18;color:#fff;padding:10px 18px;border-radius:var(--radius-lg);font-size:12px;font-weight:500;opacity:0;transform:translateY(8px);transition:.25s;z-index:999;pointer-events:none}
+#toast.show{opacity:1;transform:translateY(0)}
+
+/* ── MISC ── */
+.page{display:none}.page.active{display:block}
+.empty-state{text-align:center;padding:40px 20px;color:var(--hint);font-size:12px}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.text-muted{color:var(--muted)}.text-sm{font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--muted);margin-bottom:8px}
+.legend span{display:flex;align-items:center;gap:5px}
+.ldot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi-sm{background:var(--bg);border-radius:var(--radius);padding:10px 12px}
+.kpi-sm .kpi-label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.kpi-sm .kpi-value{font-size:20px;font-weight:700}
+</style>
+</head>
+<body>
+
+<div class="shell">
+<!-- ── SIDEBAR ── -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">Epicon <span>Resource</span></div>
+    <div class="logo-sub">FY 2025 / 2026</div>
+  </div>
+  <div class="nav">
+    <div class="nav-section">Views</div>
+    <button class="nav-item active" onclick="showPage('dashboard',this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-item" onclick="showPage('employees',this)">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Employee utilisation
+    </button>
+    <button class="nav-item" onclick="showPage('projects_list',this)">
+      <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      Project register
+    </button>
+    <div class="nav-section">Intake forms</div>
+    <button class="nav-item" onclick="showPage('form_project',this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      New project
+    </button>
+    <button class="nav-item" onclick="showPage('form_allocation',this)">
+      <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Resource allocation
+    </button>
+    <button class="nav-item" onclick="showPage('form_change',this)">
+      <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Change request
+    </button>
+    <div class="nav-section">Export</div>
+    <button class="nav-item" onclick="exportCSV()">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export allocations CSV
+    </button>
+  </div>
+</nav>
+
+<!-- ── MAIN ── -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="pageTitle">Dashboard</div>
+      <div class="page-sub" id="pageSub">FY25/26 resource utilisation overview</div>
+    </div>
+    <div class="topbar-actions">
+      <span id="lastUpdated" style="font-size:11px;color:var(--hint)"></span>
+      <button class="btn btn-sm" onclick="loadDashboard()">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ════ DASHBOARD ════ -->
+    <div id="page-dashboard" class="page active">
+      <div class="kpi-grid" id="kpiStrip"></div>
+      <div class="chart-row">
+        <div class="card">
+          <div class="card-title"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Monthly billable utilisation %</div>
+          <div class="legend">
+            <span><span class="ldot" style="background:#378ADD"></span>Billable %</span>
+            <span><span class="ldot" style="background:#3B6D11;opacity:.6"></span>Target 80%</span>
+          </div>
+          <div style="position:relative;height:210px"><canvas id="trendChart" role="img" aria-label="Monthly billable utilisation trend">Monthly utilisation trend.</canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>Division utilisation</div>
+          <div class="legend"><span><span class="ldot" style="background:#378ADD"></span>Billable</span><span><span class="ldot" style="background:#B5D4F4"></span>Other</span></div>
+          <div style="position:relative;height:210px"><canvas id="divChart" role="img" aria-label="Division utilisation stacked bars">Division utilisation chart.</canvas></div>
+        </div>
+      </div>
+      <div class="chart-row-3">
+        <div class="card">
+          <div class="card-title"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Top clients by billable days (FY)</div>
+          <div style="position:relative;height:260px"><canvas id="clientChart" role="img" aria-label="Top clients horizontal bar chart">Client chart.</canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>Time category split</div>
+          <div style="position:relative;height:180px"><canvas id="pieChart" role="img" aria-label="Donut chart of time categories">Category donut chart.</canvas></div>
+          <div class="legend" style="justify-content:center;margin-top:10px" id="pieLegend"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ EMPLOYEE UTILISATION ════ -->
+    <div id="page-employees" class="page">
+      <div class="filter-bar">
+        <label>Division:</label>
+        <select id="empDivFilter" onchange="filterEmployees()" style="width:auto;min-width:160px">
+          <option value="">All divisions</option>
+          <option>DSM - Run Organisation</option>
+          <option>DSM - Professional Services</option>
+          <option>DSM - Advisory Services</option>
+          <option>Client Funded</option>
+          <option>Non-Billable</option>
+        </select>
+        <label style="margin-left:8px">Status:</label>
+        <select id="empStatusFilter" onchange="filterEmployees()" style="width:auto;min-width:130px">
+          <option value="">All</option>
+          <option value="bench">Bench (0%)</option>
+          <option value="low">Low (&lt;50%)</option>
+          <option value="ontrack">On track (80–100%)</option>
+          <option value="high">High (&gt;100%)</option>
+        </select>
+        <label style="margin-left:8px">Search:</label>
+        <input type="text" id="empSearch" placeholder="Name or role..." oninput="filterEmployees()" style="width:160px">
+        <span id="empCount" style="font-size:11px;color:var(--hint);margin-left:4px"></span>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:20%">Employee</th>
+                <th style="width:18%">Division</th>
+                <th style="width:15%">Position</th>
+                <th style="width:14%">Capability</th>
+                <th style="width:8%">Bill%</th>
+                <th style="width:15%">Utilisation</th>
+                <th style="width:10%">Status</th>
+              </tr>
+            </thead>
+            <tbody id="empBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ PROJECT REGISTER ════ -->
+    <div id="page-projects_list" class="page">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+        <button class="btn btn-primary" onclick="showPage('form_project',document.querySelector('.nav-item:nth-of-type(4)'))">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New project
+        </button>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:25%">Project name</th>
+                <th style="width:16%">Client</th>
+                <th style="width:10%">Code</th>
+                <th style="width:10%">Category</th>
+                <th style="width:10%">Start</th>
+                <th style="width:10%">End</th>
+                <th style="width:8%">FTEs</th>
+                <th style="width:11%">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="projectsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ FORM: NEW PROJECT ════ -->
+    <div id="page-form_project" class="page">
+      <div class="card">
+        <div class="card-title"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Project identity</div>
+        <div class="form-grid">
+          <div class="field full"><label>Project name<span class="req">*</span></label><input id="fp_name" placeholder="e.g. ESM — Services Australia NTP v2"></div>
+          <div class="field"><label>Jira / RLOG code<span class="req">*</span></label><input id="fp_code" placeholder="e.g. SAESMNTPV2"><span class="hint">Unique key used in the resource sheet</span></div>
+          <div class="field"><label>Jira project name</label><input id="fp_jira" placeholder="Display name in Jira"></div>
+          <div class="field">
+            <label>Client<span class="req">*</span></label>
+            <select id="fp_client" onchange="toggleNewClient()"><option value="">— select —</option></select>
+          </div>
+          <div class="field" id="newClientWrap" style="display:none">
+            <label>New client name<span class="req">*</span></label>
+            <input id="fp_new_client" placeholder="Full client name">
+          </div>
+          <div class="field">
+            <label>Category<span class="req">*</span></label>
+            <select id="fp_cat">
+              <option value="">— select —</option>
+              <option value="BILLABLE">Billable</option>
+              <option value="NON-BILLABLE">Non-billable</option>
+              <option value="TRAINING">Training</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Booking type</label>
+            <select id="fp_booking">
+              <option value="Hard Booking">Hard booking — confirmed</option>
+              <option value="Soft Booking">Soft booking — tentative</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Timeline &amp; scope</div>
+          <div class="form-grid">
+            <div class="field"><label>Start date<span class="req">*</span></label><input id="fp_start" type="date"></div>
+            <div class="field"><label>End date<span class="req">*</span></label><input id="fp_end" type="date"></div>
+            <div class="field"><label>Estimated total days</label><input id="fp_days" type="number" min="0" step="0.5" placeholder="e.g. 120"></div>
+            <div class="field"><label>ETC (days remaining)</label><input id="fp_etc" type="number" min="0" step="0.5" placeholder="e.g. 80"></div>
+            <div class="field full"><label>Scope / delivery notes</label><textarea id="fp_desc" placeholder="Objectives, approach, key milestones, delivery methodology, dependencies..."></textarea></div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Organisation</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Division<span class="req">*</span></label>
+              <select id="fp_div">
+                <option value="">— select —</option>
+                <option>DSM - Run Organisation</option>
+                <option>DSM - Professional Services</option>
+                <option>DSM - Advisory Services</option>
+                <option>Client Funded</option>
+                <option>Non-Billable</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Squad</label>
+              <select id="fp_squad">
+                <option value="">— select —</option>
+                <option>Run - Squad A</option>
+                <option>Run - Squad B</option>
+                <option>Professional Services - Team A</option>
+                <option>Professional Services - Team B</option>
+                <option>Professional Services - Team C</option>
+                <option>Professional Services - PM &amp; Testing</option>
+                <option>Shared Services</option>
+              </select>
+            </div>
+            <div class="field"><label>Sub-team</label><input id="fp_subteam" placeholder="e.g. Run - Squad A - Team 1"></div>
+            <div class="field">
+              <label>Sorting priority</label>
+              <select id="fp_sort">
+                <option value="2">2 — Billable project</option>
+                <option value="3">3 — Internal / overhead</option>
+                <option value="4">4 — Training</option>
+                <option value="5">5 — Non-billable admin</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <button class="btn btn-danger" onclick="resetProjectForm()">Clear form</button>
+          <div style="display:flex;gap:8px">
+            <button class="btn" onclick="showPage('dashboard',document.querySelector('.nav-item'))">Cancel</button>
+            <button class="btn btn-primary" onclick="submitProject()">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              Save project
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ FORM: RESOURCE ALLOCATION ════ -->
+    <div id="page-form_allocation" class="page">
+      <div class="card">
+        <div class="card-title"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Resource allocation plan</div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>Link to project</label>
+            <select id="fa_project" onchange="prefillFromProject()"><option value="">— select existing project —</option></select>
+          </div>
+          <div class="field"><label>Project name<span class="req">*</span></label><input id="fa_name" placeholder="Or enter manually"></div>
+          <div class="field"><label>Jira / RLOG code</label><input id="fa_code" placeholder="e.g. SAESMNTPV2"></div>
+          <div class="field"><label>Client</label><select id="fa_client"><option value="">— select —</option></select></div>
+          <div class="field"><label>Start date</label><input id="fa_start" type="date" oninput="recalcAlloc()"></div>
+          <div class="field"><label>End date</label><input id="fa_end" type="date" oninput="recalcAlloc()"></div>
+          <div class="field"><label>Estimated total days</label><input id="fa_days" type="number" min="0" placeholder="e.g. 120" oninput="recalcAlloc()"></div>
+          <div class="field"><label>ETC (days remaining)</label><input id="fa_etc" type="number" min="0" placeholder="e.g. 80"></div>
+          <div class="field"><label>Category</label>
+            <select id="fa_cat">
+              <option value="BILLABLE">Billable</option>
+              <option value="NON-BILLABLE">Non-billable</option>
+              <option value="TRAINING">Training</option>
+            </select>
+          </div>
+          <div class="field"><label>Booking type</label>
+            <select id="fa_booking">
+              <option value="Hard Booking">Hard booking</option>
+              <option value="Soft Booking">Soft booking</option>
+            </select>
+          </div>
+          <div class="field"><label>Division</label>
+            <select id="fa_div">
+              <option value="">— select —</option>
+              <option>DSM - Run Organisation</option>
+              <option>DSM - Professional Services</option>
+              <option>DSM - Advisory Services</option>
+              <option>Client Funded</option>
+              <option>Non-Billable</option>
+            </select>
+          </div>
+          <div class="field"><label>Squad</label>
+            <select id="fa_squad">
+              <option value="">— select —</option>
+              <option>Run - Squad A</option>
+              <option>Run - Squad B</option>
+              <option>Professional Services - Team A</option>
+              <option>Professional Services - Team B</option>
+              <option>Professional Services - Team C</option>
+              <option>Professional Services - PM &amp; Testing</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Resource plan</div>
+          <div class="kpi-row">
+            <div class="kpi-sm"><div class="kpi-label">Total FTEs</div><div class="kpi-value" id="ra_fte">0.0</div></div>
+            <div class="kpi-sm"><div class="kpi-label">Avg allocation</div><div class="kpi-value" id="ra_avg">—</div></div>
+            <div class="kpi-sm"><div class="kpi-label">Proj. days</div><div class="kpi-value" id="ra_days">—</div></div>
+            <div class="kpi-sm"><div class="kpi-label">Duration</div><div class="kpi-value" id="ra_dur">—</div></div>
+          </div>
+          <div class="alloc-head">
+            <span>Employee</span><span>Role &amp; capability</span><span>Alloc %</span><span>Start</span><span>End</span><span></span>
+          </div>
+          <div id="allocRows"><div class="empty-state">No resources added — click below.</div></div>
+          <button class="btn" style="margin-top:10px;width:100%;justify-content:center" onclick="addAllocRow()">
+            <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add resource
+          </button>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Resourcing notes</div>
+          <div class="field">
+            <label>Assumptions, risks &amp; dependencies</label>
+            <textarea id="fa_notes" placeholder="e.g. Connor Davis available from week 3. Risk: Brandon Hincksman at 100% on Defence until Aug. Bhavik Shah as PM subject to PCR-001 approval..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <button class="btn btn-danger" onclick="resetAllocForm()">Clear form</button>
+          <div style="display:flex;gap:8px">
+            <button class="btn" onclick="showPage('dashboard',document.querySelector('.nav-item'))">Cancel</button>
+            <button class="btn btn-primary" onclick="submitAllocation()">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              Save allocation
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ FORM: CHANGE REQUEST ════ -->
+    <div id="page-form_change" class="page">
+      <div class="card">
+        <div class="card-title"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Project change request</div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>Select project to modify<span class="req">*</span></label>
+            <select id="fc_project" onchange="loadProjectForChange()"><option value="">— select project —</option></select>
+          </div>
+          <div class="field"><label>Change request ref #</label><input id="fc_ref" placeholder="e.g. PCR-002"></div>
+          <div class="field">
+            <label>Change type<span class="req">*</span></label>
+            <select id="fc_type">
+              <option value="">— select —</option>
+              <option value="timeline">Timeline extension / compression</option>
+              <option value="scope">Scope change</option>
+              <option value="resource_add">Add resource</option>
+              <option value="resource_remove">Remove resource</option>
+              <option value="resource_swap">Swap resource</option>
+              <option value="allocation_pct">Change allocation %</option>
+              <option value="client">Client change</option>
+              <option value="status">Status change</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Priority</label>
+            <select id="fc_priority">
+              <option value="normal">Normal</option>
+              <option value="urgent">Urgent</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="field full"><label>Description of change<span class="req">*</span></label><textarea id="fc_desc" rows="3" placeholder="Describe what is changing and why..."></textarea></div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Current state (before change)</div>
+          <div class="form-grid">
+            <div class="field"><label>Current start date</label><input id="fc_cur_start" type="date"></div>
+            <div class="field"><label>Current end date</label><input id="fc_cur_end" type="date"></div>
+            <div class="field"><label>Current estimated days</label><input id="fc_cur_days" type="number" min="0" placeholder="Days"></div>
+            <div class="field"><label>Current ETC</label><input id="fc_cur_etc" type="number" min="0" placeholder="Days"></div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Proposed state (after change)</div>
+          <div class="form-grid">
+            <div class="field"><label>New start date</label><input id="fc_new_start" type="date"></div>
+            <div class="field"><label>New end date</label><input id="fc_new_end" type="date"></div>
+            <div class="field"><label>New estimated days</label><input id="fc_new_days" type="number" min="0" placeholder="Days"></div>
+            <div class="field"><label>New ETC</label><input id="fc_new_etc" type="number" min="0" placeholder="Days"></div>
+            <div class="field full"><label>Resource changes (if any)</label><textarea id="fc_res_changes" placeholder="e.g. Remove Connor Davis from w/c 14 Jul. Add Bhavik Shah at 50% from w/c 21 Jul..."></textarea></div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Impact &amp; approval</div>
+          <div class="form-grid">
+            <div class="field full"><label>Impact assessment</label><textarea id="fc_impact" placeholder="Cost impact, delivery risk, dependencies affected, other workstreams impacted..."></textarea></div>
+            <div class="field"><label>Requested by</label><input id="fc_req_by" placeholder="Name / role"></div>
+            <div class="field"><label>Approver</label><input id="fc_approver" placeholder="Name / role"></div>
+            <div class="field"><label>Target approval date</label><input id="fc_approval_date" type="date"></div>
+            <div class="field">
+              <label>Status</label>
+              <select id="fc_status">
+                <option value="draft">Draft</option>
+                <option value="submitted">Submitted for approval</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <button class="btn btn-danger" onclick="resetChangeForm()">Clear form</button>
+          <div style="display:flex;gap:8px">
+            <button class="btn" onclick="showPage('dashboard',document.querySelector('.nav-item'))">Cancel</button>
+            <button class="btn btn-primary" onclick="submitChange()">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              Submit change request
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<div id="toast"></div>
+
+<script>
+const API = '';
+let dashData = null;
+let allEmployees = [];
+let allocRows = [];
+let allocRowId = 0;
+
+const ROLES = ['Technical Consultant - 3','Technical Consultant - 4','Technical Consultant - 5','Business Analyst - 3','Business Analyst - 4','Project Manager - 3','Project Manager - 4','Project Coordinator - 3','Team Leader - 5','Developer - 3','Developer - 4','Finance Analyst - 5','Senior Consultant - 5','EIB Developer','Other'];
+const CAPS  = ['ITSM / ServiceNow','Observability','Project Manager','Business Analyst','Delivery/Operations','Finance','EIB Developer','Advisory','Other'];
+
+const TITLES = {
+  dashboard:       ['Dashboard',               'FY25/26 resource utilisation overview'],
+  employees:       ['Employee utilisation',    'Last 8 weeks — billable snapshot'],
+  projects_list:   ['Project register',        'All projects entered via intake form'],
+  form_project:    ['New project intake',      'Capture a new project for the resource sheet'],
+  form_allocation: ['Resource allocation',     'Assign people to a project'],
+  form_change:     ['Change request',          'Submit a project change for approval'],
+};
+
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const [title, sub] = TITLES[id] || [id, ''];
+  document.getElementById('pageTitle').textContent = title;
+  document.getElementById('pageSub').textContent = sub;
+  if (id === 'projects_list') loadProjectsList();
+}
+
+function toast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = type === 'err' ? '#A32D2D' : '#1a1a18';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────
+let trendChart, divChart, clientChart, pieChart;
+
+async function loadDashboard() {
+  try {
+    const r = await fetch(API + '/api/dashboard');
+    dashData = await r.json();
+    renderKPIs();
+    renderCharts();
+    allEmployees = dashData.all_employees || [];
+    renderEmployeeTable(dashData.employees || []);
+    populateDropdowns();
+    document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'});
+  } catch(e) {
+    toast('Could not load dashboard data', 'err');
+  }
+}
+
+function pillClass(p) {
+  if(p === 0) return 'pill-gray';
+  if(p >= 90) return 'pill-green';
+  if(p >= 70) return 'pill-blue';
+  if(p >= 50) return 'pill-amber';
+  return 'pill-red';
+}
+function pillText(p) {
+  if(p === 0) return 'bench';
+  if(p >= 90) return 'on track';
+  if(p >= 70) return 'good';
+  if(p >= 50) return 'low';
+  return 'at risk';
+}
+function barColor(p) {
+  if(p >= 80) return '#63C132';
+  if(p >= 50) return '#EF9F27';
+  return '#E24B4A';
+}
+
+function renderKPIs() {
+  const s = dashData.summary;
+  document.getElementById('kpiStrip').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Headcount</div><div class="kpi-value">${s.headcount}</div><div class="kpi-sub">Active employees</div></div>
+    <div class="kpi info"><div class="kpi-label">FY billable days</div><div class="kpi-value">${s.fy_billable.toLocaleString()}</div><div class="kpi-sub">Full FY25/26</div></div>
+    <div class="kpi"><div class="kpi-label">Active clients</div><div class="kpi-value">${s.clients}</div><div class="kpi-sub">Billable engagements</div></div>
+    <div class="kpi"><div class="kpi-label">Projects</div><div class="kpi-value">${s.projects}</div><div class="kpi-sub">Tracked in sheet</div></div>
+    <div class="kpi danger"><div class="kpi-label">On bench</div><div class="kpi-value">${s.bench}</div><div class="kpi-sub">Zero billable (8 wks)</div></div>
+  `;
+}
+
+function renderCharts() {
+  const monthly = dashData.monthly || [];
+  const labels  = monthly.map(m => {
+    const [y,mo] = m.month.split('-');
+    return ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(mo)] + ' \'' + y.slice(2);
+  });
+  const pcts = monthly.map(m => m.pct);
+
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Billable %', data: pcts, borderColor: '#378ADD', backgroundColor: 'rgba(55,138,221,.08)', fill: true, tension: 0.3, pointRadius: 3, pointBackgroundColor: '#378ADD' },
+        { label: 'Target 80%', data: Array(labels.length).fill(80), borderColor: '#3B6D11', borderDash: [4,3], pointRadius: 0, fill: false }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 50, max: 110, ticks: { callback: v => v+'%', font:{size:10} }, grid: { color: 'rgba(0,0,0,.05)' } }, x: { ticks: { font:{size:10}, autoSkip: false, maxRotation: 40 }, grid: { display: false } } } }
+  });
+
+  const divs = (dashData.divisions || []).sort((a,b) => b.pct - a.pct);
+  const divLabels = divs.map(d => d.div.replace('DSM - ','').replace(' Organisation','').replace(' Services',''));
+  if (divChart) divChart.destroy();
+  divChart = new Chart(document.getElementById('divChart'), {
+    type: 'bar',
+    data: {
+      labels: divLabels,
+      datasets: [
+        { label: 'Billable', data: divs.map(d => d.bill), backgroundColor: '#378ADD', borderRadius: 3 },
+        { label: 'Other', data: divs.map(d => Math.max(0, d.total - d.bill)), backgroundColor: '#B5D4F4', borderRadius: 3 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { stacked: true, ticks: { font:{size:9} }, grid: { display: false } }, y: { stacked: true, ticks: { font:{size:10} }, grid: { color: 'rgba(0,0,0,.05)' } } } }
+  });
+
+  const tc = (dashData.top_clients || []).slice(0,10);
+  if (clientChart) clientChart.destroy();
+  clientChart = new Chart(document.getElementById('clientChart'), {
+    type: 'bar',
+    data: { labels: tc.map(c=>c.client), datasets: [{ label:'Billable days', data: tc.map(c=>c.days), backgroundColor:'#378ADD', borderRadius:3 }] },
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{font:{size:10}}, grid:{color:'rgba(0,0,0,.05)'}}, y:{ticks:{font:{size:10}}, grid:{display:false}} } }
+  });
+
+  const cat = dashData.cat_totals || {};
+  const catKeys = ['BILLABLE','NON-BILLABLE','LEAVE','TRAINING'];
+  const catColors = ['#378ADD','#97C459','#EF9F27','#F0997B'];
+  const catLabels = ['Billable','Non-billable','Leave','Training'];
+  const catVals = catKeys.map(k => Math.round(cat[k]||0));
+  const total = catVals.reduce((a,b)=>a+b,0);
+
+  if (pieChart) pieChart.destroy();
+  pieChart = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: { labels: catLabels, datasets: [{ data: catVals, backgroundColor: catColors, borderColor: catColors, borderWidth: 0 }] },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'65%', plugins:{ legend:{display:false}, tooltip:{callbacks:{label: c=>c.label+': '+Math.round(c.parsed/total*100)+'%'}} } }
+  });
+  document.getElementById('pieLegend').innerHTML = catLabels.map((l,i)=>`<span><span class="ldot" style="background:${catColors[i]}"></span>${l} ${Math.round(catVals[i]/total*100)}%</span>`).join('');
+}
+
+// ── EMPLOYEES ──────────────────────────────────────────────
+function renderEmployeeTable(data) {
+  const body = document.getElementById('empBody');
+  if(!data.length) { body.innerHTML = '<tr><td colspan="7" class="empty-state">No data available.</td></tr>'; return; }
+  body.innerHTML = data.map(e => {
+    const pct = e.pct;
+    const bar = Math.min(pct, 100);
+    return `<tr>
+      <td style="font-weight:500">${e.name}</td>
+      <td class="text-muted text-sm">${e.div.replace('DSM - ','')}</td>
+      <td class="text-sm">${e.pos}</td>
+      <td class="text-sm text-muted">${e.cap}</td>
+      <td style="font-weight:600">${pct}%</td>
+      <td><div class="ubar"><div class="ubar-fill" style="width:${bar}%;background:${barColor(pct)}"></div></div></td>
+      <td><span class="pill ${pillClass(pct)}">${pillText(pct)}</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('empCount').textContent = data.length + ' employees';
+}
+
+function filterEmployees() {
+  if(!dashData) return;
+  const div    = document.getElementById('empDivFilter').value;
+  const status = document.getElementById('empStatusFilter').value;
+  const search = document.getElementById('empSearch').value.toLowerCase();
+  let data = dashData.employees || [];
+  if(div)    data = data.filter(e => e.div === div);
+  if(search) data = data.filter(e => e.name.toLowerCase().includes(search) || e.pos.toLowerCase().includes(search));
+  if(status === 'bench')   data = data.filter(e => e.pct === 0);
+  if(status === 'low')     data = data.filter(e => e.pct > 0 && e.pct < 50);
+  if(status === 'ontrack') data = data.filter(e => e.pct >= 80 && e.pct <= 100);
+  if(status === 'high')    data = data.filter(e => e.pct > 100);
+  renderEmployeeTable(data);
+}
+
+// ── PROJECTS LIST ──────────────────────────────────────────
+async function loadProjectsList() {
+  try {
+    const r = await fetch(API + '/api/projects');
+    const projects = await r.json();
+    const body = document.getElementById('projectsBody');
+    if(!projects.length) {
+      body.innerHTML = '<tr><td colspan="8" class="empty-state">No projects added yet. Use the "New project" form to add one.</td></tr>';
+      return;
+    }
+    body.innerHTML = projects.map(p => {
+      const catClass = p.category === 'BILLABLE' ? 'pill-green' : p.category === 'NON-BILLABLE' ? 'pill-gray' : 'pill-amber';
+      const ftes = ((p.resources||[]).reduce((s,r)=>s+(r.allocationPct||0)/100,0)).toFixed(1);
+      return `<tr>
+        <td style="font-weight:500" title="${p.name}">${p.name||'—'}</td>
+        <td class="text-muted">${p.client||'—'}</td>
+        <td style="font-family:monospace;font-size:11px">${p.code||'—'}</td>
+        <td><span class="pill ${catClass}">${p.category||'—'}</span></td>
+        <td class="text-sm">${p.startDate||'—'}</td>
+        <td class="text-sm">${p.endDate||'—'}</td>
+        <td style="font-weight:600">${ftes}</td>
+        <td>
+          <button class="btn btn-sm btn-danger" onclick="deleteProject('${p.id}')">Delete</button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    toast('Could not load projects', 'err');
+  }
+}
+
+async function deleteProject(id) {
+  if(!confirm('Delete this project?')) return;
+  await fetch(API + '/api/projects/' + id, {method:'DELETE'});
+  toast('Project deleted');
+  loadProjectsList();
+}
+
+// ── DROPDOWNS ──────────────────────────────────────────────
+function populateDropdowns() {
+  const clients = dashData.all_clients || [];
+  ['fp_client','fa_client'].forEach(id => {
+    const sel = document.getElementById(id);
+    const opts = clients.map(c=>`<option>${c}</option>`).join('');
+    sel.innerHTML = sel.innerHTML.split('<option>')[0] + opts + '<option value="__new__">Other / new client</option>';
+  });
+  // project dropdowns for allocation and change forms
+  populateProjectDropdowns();
+}
+
+async function populateProjectDropdowns() {
+  try {
+    const r = await fetch(API + '/api/projects');
+    const projects = await r.json();
+    ['fa_project','fc_project'].forEach(id => {
+      const sel = document.getElementById(id);
+      const base = `<option value="">— select existing project —</option>`;
+      sel.innerHTML = base + projects.map(p=>`<option value="${p.id}">${p.name} (${p.code||p.client||''})</option>`).join('');
+    });
+  } catch(e) {}
+}
+
+function toggleNewClient() {
+  const v = document.getElementById('fp_client').value;
+  document.getElementById('newClientWrap').style.display = v === '__new__' ? '' : 'none';
+}
+
+function getClient(selId, newId) {
+  const v = document.getElementById(selId).value;
+  return v === '__new__' ? (document.getElementById(newId).value || 'New client') : v;
+}
+
+// ── PROJECT FORM ────────────────────────────────────────────
+function resetProjectForm() {
+  ['fp_name','fp_code','fp_jira','fp_new_client','fp_days','fp_etc','fp_desc','fp_subteam'].forEach(id=>document.getElementById(id).value='');
+  ['fp_client','fp_cat','fp_booking','fp_div','fp_squad','fp_sort','fp_start','fp_end'].forEach(id=>{const e=document.getElementById(id);if(e.tagName==='SELECT')e.selectedIndex=0;else e.value='';});
+  document.getElementById('newClientWrap').style.display='none';
+}
+
+async function submitProject() {
+  const name = document.getElementById('fp_name').value.trim();
+  const code = document.getElementById('fp_code').value.trim();
+  if(!name || !code) { toast('Project name and code are required', 'err'); return; }
+  const payload = {
+    name, code,
+    jiraName: document.getElementById('fp_jira').value,
+    client: getClient('fp_client','fp_new_client'),
+    category: document.getElementById('fp_cat').value,
+    bookingType: document.getElementById('fp_booking').value,
+    startDate: document.getElementById('fp_start').value,
+    endDate: document.getElementById('fp_end').value,
+    daysTotal: document.getElementById('fp_days').value,
+    daysETC: document.getElementById('fp_etc').value,
+    description: document.getElementById('fp_desc').value,
+    division: document.getElementById('fp_div').value,
+    squad: document.getElementById('fp_squad').value,
+    subTeam: document.getElementById('fp_subteam').value,
+    sorting: document.getElementById('fp_sort').value,
+    resources: []
+  };
+  try {
+    const r = await fetch(API+'/api/projects', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const data = await r.json();
+    if(data.success) {
+      toast('Project saved successfully');
+      resetProjectForm();
+      populateProjectDropdowns();
+      showPage('projects_list', document.querySelectorAll('.nav-item')[2]);
+    } else { toast('Save failed', 'err'); }
+  } catch(e) { toast('Server error', 'err'); }
+}
+
+// ── ALLOCATION FORM ─────────────────────────────────────────
+function resetAllocForm() {
+  allocRows = []; allocRowId = 0;
+  ['fa_name','fa_code','fa_days','fa_etc','fa_notes'].forEach(id=>document.getElementById(id).value='');
+  ['fa_project','fa_client','fa_cat','fa_booking','fa_div','fa_squad','fa_start','fa_end'].forEach(id=>{const e=document.getElementById(id);if(e.tagName==='SELECT')e.selectedIndex=0;else e.value='';});
+  renderAllocRows();
+}
+
+function prefillFromProject() {
+  const sel = document.getElementById('fa_project');
+  if(!sel.value) return;
+  fetch(API+'/api/projects').then(r=>r.json()).then(projects=>{
+    const p = projects.find(x=>x.id===sel.value);
+    if(!p) return;
+    document.getElementById('fa_name').value  = p.name||'';
+    document.getElementById('fa_code').value  = p.code||'';
+    document.getElementById('fa_start').value = p.startDate||'';
+    document.getElementById('fa_end').value   = p.endDate||'';
+    document.getElementById('fa_days').value  = p.daysTotal||'';
+    document.getElementById('fa_etc').value   = p.daysETC||'';
+    document.getElementById('fa_cat').value   = p.category||'BILLABLE';
+    document.getElementById('fa_booking').value = p.bookingType||'Hard Booking';
+    document.getElementById('fa_div').value   = p.division||'';
+    document.getElementById('fa_squad').value = p.squad||'';
+    recalcAlloc();
+    toast('Prefilled from project');
+  });
+}
+
+function addAllocRow() {
+  const id = ++allocRowId;
+  allocRows.push({id, emp:'', eName:'', role:'', cap:'', alloc:100, s:document.getElementById('fa_start').value, e:document.getElementById('fa_end').value});
+  renderAllocRows();
+}
+function removeAllocRow(id) { allocRows = allocRows.filter(a=>a.id!==id); renderAllocRows(); }
+function updateAllocRow(id,k,v) { const a=allocRows.find(x=>x.id===id); if(a){a[k]=v;recalcAlloc();} }
+
+function renderAllocRows() {
+  const el = document.getElementById('allocRows');
+  if(!allocRows.length) { el.innerHTML='<div class="empty-state">No resources added — click "Add resource" below.</div>'; recalcAlloc(); return; }
+  const empOpts = (allEmployees.length ? allEmployees : []).map(e=>`<option>${e}</option>`).join('');
+  const roleOpts = ROLES.map(r=>`<option>${r}</option>`).join('');
+  const capOpts  = CAPS.map(c=>`<option>${c}</option>`).join('');
+  el.innerHTML = allocRows.map(a => {
+    const p = Number(a.alloc)||0;
+    const pc = p>100?'pill-red':p>=80?'pill-green':'pill-amber';
+    return `<div class="alloc-row">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <select style="font-size:11px" onchange="updateAllocRow(${a.id},'emp',this.value)"><option value="">— select —</option>${empOpts}</select>
+        <input style="font-size:11px;padding:5px 8px" placeholder="Or: new hire name" value="${a.eName||''}" oninput="updateAllocRow(${a.id},'eName',this.value)">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <select style="font-size:11px" onchange="updateAllocRow(${a.id},'role',this.value)"><option value="">— role —</option>${roleOpts}</select>
+        <select style="font-size:11px" onchange="updateAllocRow(${a.id},'cap',this.value)"><option value="">— capability —</option>${capOpts}</select>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+        <input type="number" min="10" max="200" step="10" value="${p}" style="text-align:center;font-size:13px;font-weight:700;padding:5px 4px" oninput="updateAllocRow(${a.id},'alloc',this.value)">
+        <span class="pill ${pc}">${p}%</span>
+      </div>
+      <input type="date" value="${a.s||''}" style="font-size:11px" oninput="updateAllocRow(${a.id},'s',this.value)">
+      <input type="date" value="${a.e||''}" style="font-size:11px" oninput="updateAllocRow(${a.id},'e',this.value)">
+      <button class="xbtn" onclick="removeAllocRow(${a.id})" title="Remove">&#x2715;</button>
+    </div>`;
+  }).join('');
+  recalcAlloc();
+}
+
+function recalcAlloc() {
+  const count = allocRows.length;
+  const fte = allocRows.reduce((s,a)=>s+(Number(a.alloc)||0)/100,0);
+  const avg = count>0?Math.round(fte/count*100):0;
+  const days = Number(document.getElementById('fa_days').value)||0;
+  const st = document.getElementById('fa_start').value, en = document.getElementById('fa_end').value;
+  let dur = '—';
+  if(st&&en){const w=Math.round((new Date(en)-new Date(st))/(7*864e5));if(w>0)dur=w+' wks';}
+  document.getElementById('ra_fte').textContent  = fte.toFixed(1);
+  document.getElementById('ra_avg').textContent  = count?avg+'%':'—';
+  document.getElementById('ra_days').textContent = days&&fte?Math.round(days*fte):'—';
+  document.getElementById('ra_dur').textContent  = dur;
+}
+
+async function submitAllocation() {
+  const name = document.getElementById('fa_name').value.trim();
+  if(!name) { toast('Project name is required', 'err'); return; }
+  const payload = {
+    name,
+    code:        document.getElementById('fa_code').value,
+    client:      document.getElementById('fa_client').value,
+    category:    document.getElementById('fa_cat').value,
+    bookingType: document.getElementById('fa_booking').value,
+    startDate:   document.getElementById('fa_start').value,
+    endDate:     document.getElementById('fa_end').value,
+    daysTotal:   document.getElementById('fa_days').value,
+    daysETC:     document.getElementById('fa_etc').value,
+    division:    document.getElementById('fa_div').value,
+    squad:       document.getElementById('fa_squad').value,
+    notes:       document.getElementById('fa_notes').value,
+    resources:   allocRows.map(a => ({
+      employee:      a.eName || a.emp,
+      role:          a.role,
+      capability:    a.cap,
+      allocationPct: Number(a.alloc)||0,
+      startDate:     a.s,
+      endDate:       a.e
+    }))
+  };
+  try {
+    const r = await fetch(API+'/api/allocations', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const data = await r.json();
+    if(data.success) {
+      toast('Allocation saved — '+allocRows.length+' resource(s)');
+      resetAllocForm();
+    } else { toast('Save failed', 'err'); }
+  } catch(e) { toast('Server error', 'err'); }
+}
+
+// ── CHANGE REQUEST FORM ─────────────────────────────────────
+async function loadProjectForChange() {
+  const id = document.getElementById('fc_project').value;
+  if(!id) return;
+  try {
+    const r = await fetch(API+'/api/projects');
+    const projects = await r.json();
+    const p = projects.find(x=>x.id===id);
+    if(!p) return;
+    document.getElementById('fc_cur_start').value = p.startDate||'';
+    document.getElementById('fc_cur_end').value   = p.endDate||'';
+    document.getElementById('fc_cur_days').value  = p.daysTotal||'';
+    document.getElementById('fc_cur_etc').value   = p.daysETC||'';
+    toast('Loaded current state from project');
+  } catch(e) {}
+}
+
+function resetChangeForm() {
+  ['fc_ref','fc_desc','fc_cur_start','fc_cur_end','fc_cur_days','fc_cur_etc',
+   'fc_new_start','fc_new_end','fc_new_days','fc_new_etc','fc_res_changes',
+   'fc_impact','fc_req_by','fc_approver','fc_approval_date'].forEach(id=>document.getElementById(id).value='');
+  ['fc_project','fc_type','fc_priority','fc_status'].forEach(id=>{document.getElementById(id).selectedIndex=0;});
+}
+
+async function submitChange() {
+  const projId = document.getElementById('fc_project').value;
+  const type   = document.getElementById('fc_type').value;
+  const desc   = document.getElementById('fc_desc').value.trim();
+  if(!type || !desc) { toast('Change type and description are required', 'err'); return; }
+  const payload = {
+    projectId:    projId,
+    ref:          document.getElementById('fc_ref').value,
+    changeType:   type,
+    priority:     document.getElementById('fc_priority').value,
+    description:  desc,
+    current: {
+      startDate: document.getElementById('fc_cur_start').value,
+      endDate:   document.getElementById('fc_cur_end').value,
+      days:      document.getElementById('fc_cur_days').value,
+      etc:       document.getElementById('fc_cur_etc').value
+    },
+    proposed: {
+      startDate:       document.getElementById('fc_new_start').value,
+      endDate:         document.getElementById('fc_new_end').value,
+      days:            document.getElementById('fc_new_days').value,
+      etc:             document.getElementById('fc_new_etc').value,
+      resourceChanges: document.getElementById('fc_res_changes').value
+    },
+    impact:       document.getElementById('fc_impact').value,
+    requestedBy:  document.getElementById('fc_req_by').value,
+    approver:     document.getElementById('fc_approver').value,
+    approvalDate: document.getElementById('fc_approval_date').value,
+    status:       document.getElementById('fc_status').value
+  };
+  try {
+    const r = await fetch(API+'/api/allocations', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...payload, _type:'change_request'})});
+    const data = await r.json();
+    if(data.success) {
+      toast('Change request submitted: ' + (payload.ref||'PCR'));
+      resetChangeForm();
+    } else { toast('Submit failed', 'err'); }
+  } catch(e) { toast('Server error', 'err'); }
+}
+
+// ── EXPORT ──────────────────────────────────────────────────
+function exportCSV() {
+  window.location.href = API + '/api/export/csv';
+  toast('Downloading CSV...');
+}
+
+// ── INIT ────────────────────────────────────────────────────
+loadDashboard();
+</script>
+</body>
+</html>

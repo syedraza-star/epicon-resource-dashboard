@@ -1,0 +1,15 @@
+{
+  "name": "epicon-resource-dashboard",
+  "version": "1.0.0",
+  "description": "Epicon FY25/26 Resource Utilisation Dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [],
+  "author": "Versent",
+  "license": "ISC"
+}
